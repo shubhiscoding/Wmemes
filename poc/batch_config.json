@@ -1,0 +1,17 @@
+[
+  {
+    "template": "templates/Catlin-Tucker-Meme-300x198.png",
+    "prompt": "Keep the exact same image, photo, character, and layout unchanged. Only replace the caption text at the top so it reads 'Nibbly told me not to touch it'. Do not change anything else about the image.",
+    "output_name": "cake_girl_test1"
+  },
+  {
+    "template": "templates/images.jpeg",
+    "prompt": "Keep the exact same image, photo, and layout unchanged. Only replace the caption text so it reads 'Me watching that one friend in class eating my Nibbly bar that I lost'. Do not change anything else about the image.",
+    "output_name": "friend_video_test1"
+  },
+  {
+    "template": "templates/Yoda_meme.jpeg",
+    "prompt": "Keep the exact same image, character, and layout unchanged. Change the top caption to read 'WHEN YOU TASTE NIBBLY FOR THE FIRST TIME' and change the bottom caption to read 'ADDICTION'. Do not change anything else about the image.",
+    "output_name": "yoda_test1"
+  }
+]

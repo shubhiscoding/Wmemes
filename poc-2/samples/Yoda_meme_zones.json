@@ -1,0 +1,36 @@
+{
+  "zones": [
+    {
+      "label": "zone_1",
+      "detected_text": "WHEN SHE DOES LAUNDRY AND FOLDS IT IN THE SAME DAY",
+      "bbox": [
+        6,
+        4,
+        876,
+        149
+      ],
+      "font_size": 60,
+      "font_color": "#000000",
+      "stroke_color": "#FFFFFF",
+      "stroke_width": 4,
+      "max_chars": 64,
+      "align": "center"
+    },
+    {
+      "label": "zone_2",
+      "detected_text": "WITCHCRAFT",
+      "bbox": [
+        204,
+        590,
+        471,
+        82
+      ],
+      "font_size": 69,
+      "font_color": "#FFFFFF",
+      "stroke_color": "#000000",
+      "stroke_width": 4,
+      "max_chars": 15,
+      "align": "center"
+    }
+  ]
+}
