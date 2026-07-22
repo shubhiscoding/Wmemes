@@ -1,0 +1,1 @@
+{"version":3,"file":"expressMiddleware.d.ts","sourceRoot":"","sources":["../src/expressMiddleware.ts"],"names":[],"mappings":"AAAA,OAAO,KAAK,EAAE,OAAO,EAAE,QAAQ,EAAE,YAAY,EAAE,MAAM,SAAS,CAAC;AAS/D,OAAO,KAAK,EAAE,wBAAwB,EAAgB,MAAM,YAAY,CAAC;AA4BzE,wBAAgB,iBAAiB,CAAC,OAAO,EAAE,wBAAwB,IAQhC,KAAK,OAAO,EAAE,KAAK,QAAQ,EAAE,MAAM,YAAY,wDAkGjF"}

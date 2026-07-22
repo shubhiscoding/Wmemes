@@ -62,8 +62,9 @@ is the first tool we're shipping behind it, but the pattern — an MCP tool
 gated by an x402 micropayment on Solana — generalizes to any tool an agent
 economy needs to pay for autonomously.
 
-The x402 payment middleware this depends on lives in a companion repo:
-**[x402 payment middleware — link TBD]**.
+The x402 payment middleware this depends on is included in this repo:
+**[`sdk/`](sdk/)** — Express middleware for x402 payment verification on Solana (USDC).
+Handles quote generation, verification, and replay protection.
 
 ## What's in this repo
 
@@ -81,6 +82,20 @@ own README documenting what we tried and what we learned:
 Approach 2 is the direction the production rendering engine is being built
 on: an owned, automatically-onboarded template library with no per-call
 dependency on a third party's moderation policy or UI stability.
+
+## x402 Payment SDK
+
+The core payment infrastructure lives in [`sdk/`](sdk/) — an Express
+middleware + Solana verification library implementing the x402 protocol:
+
+- **Quote generation**: server returns `402 Payment Required` with a price quote
+- **Client payment**: agent sends USDC transfer + reference binding to receiver
+- **Server verification**: middleware verifies on-chain transfer via RPC (Solana/Monad)
+- **Replay protection**: tracks tx hashes, rejects reuse with `409 Conflict`
+- **Agent-native**: no setup, no API keys, just HTTP + wallet signing
+
+This SDK is the payment layer that meters all tool calls. The Meme MCP server
+uses it to charge per meme generated.
 
 ## Why Solana / why now
 
