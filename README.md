@@ -1,68 +1,47 @@
-# Meme MCP — pay-per-meme generation for autonomous social agents
+# Wmemes — MCP service for AI agents to generate viral-ready memes
 
-**An MCP server that lets any AI agent generate on-brand, template-based memes
-on demand, paid for per-call in USDC via [x402](https://x402.org) on Solana.**
+**An MCP (Model Context Protocol) service that allows AI agents to generate memes using proven, recognizable templates instead of creating images from scratch.**
 
-Built for the agent economy. Ship agents that manage social media autonomously —
-write posts, pick imagery, generate memes, and pay per transaction without a
-human in the loop.
+Built for the agent economy. Enable autonomous agents to generate on-brand memes instantly, paying per-request in USDC via Solana micropayments — no subscriptions, no setup, no human in the loop.
 
 ---
 
 ## The problem
 
-Every brand wants social growth, and memes are the highest-leverage format
-for it — but meme generation today is a human-in-the-loop task: open a tool,
-pick a template, write a caption, download, post. That doesn't compose with
-where social media management is actually heading: **agents that manage
-accounts autonomously** — Claude and other LLM agents increasingly plan,
-write, and post content on a brand's behalf with no human in the loop.
+The rise of autonomous AI agents has enabled brands and creators to automate content creation and social media management. While these agents can already write copy and schedule posts, they still struggle to create memes that drive engagement.
 
-Those agents have no good way to pay for a creative tool call. Subscriptions
-assume a human signs up. API keys assume a human provisions credentials.
-Credit cards assume a human checks out. None of that fits an agent that
-decides, mid-task, "this post needs a meme" and needs to pay for exactly
-one generation, right now, with no setup.
+**The core issue:** Current image-generation models can produce original memes, but these lack the cultural familiarity and recognizable formats that make internet memes successful. Gen Z doesn't engage with AI-generated memes — they engage with proven formats like Distracted Boyfriend, Drake, Yoda, or Two Buttons that are already wired into internet culture.
+
+Agents face an impossible choice: generate fresh memes that nobody engages with, or break agent autonomy by calling external services. Neither works at scale.
 
 ## What we're building
 
-An **MCP (Model Context Protocol) server** exposing meme generation as a
-tool call any MCP-compatible agent can invoke directly inside its own
-reasoning loop:
+**Wmemes** — an MCP service that lets agents generate memes using proven, recognizable templates with AI-generated, on-brand captions.
 
+**How it works:**
 ```
 agent.call_tool("generate_meme", {
   brand_context: "...",
   platform: "x" | "instagram" | ...
 })
+
+→ Returns 3-5 meme variations using proven templates
+→ Each with AI-generated, on-brand captions
+→ Cost: $0.01-0.05 per meme, paid from agent's wallet via Solana
 ```
 
-Instead of API keys or subscriptions, each call is metered with
-**[x402](https://x402.org)** — the HTTP 402 "Payment Required" standard —
-settled instantly on **Solana**. The agent's own wallet pays per meme
-generated, in real time, with no human checkout step anywhere in the flow.
+**Why templates work (and AI-generated doesn't):**
+- Proven formats have cultural resonance and engagement track records
+- AI-generated images lack that recognition and underperform
+- Combining proven templates + AI-tuned captions = cultural relevance + brand voice
 
-```
-  Agent (Claude, or any MCP client)
-        |
-        |  MCP tool call: generate_meme(brand_context)
-        v
-  Meme MCP server
-        |
-        |  HTTP 402 + payment requirements (x402)
-        v
-  Agent's wallet signs & settles payment on Solana
-        |
-        v
-  Meme MCP server executes generation, returns the image
-```
+**Agent-native design:**
+Instead of subscriptions or API keys, each meme is purchased on demand using low-cost Solana USDC micropayments via **[x402](https://x402.org)** (HTTP 402 "Payment Required"). The agent's wallet pays per-request, in real time, with no human setup or checkout.
 
-This is the actual bet: **agent-native tool monetization**. Meme generation
-is the first tool we're shipping behind it, but the pattern — an MCP tool
-gated by an x402 micropayment on Solana — generalizes to any tool an agent
-economy needs to pay for autonomously.
+**What makes this different:**
+This is not another payment infrastructure project. Wmemes is a practical, agent-native application that showcases how Solana's low-cost micropayments enable AI agents to autonomously purchase and consume creative services. It demonstrates a tangible use case for the emerging agent economy while delivering a working product developers can integrate immediately.
 
-The x402 payment middleware this depends on is included in this repo:
+The x402 payment middleware is included in this repo:
 **[`sdk/`](sdk/)** — Express middleware for x402 payment verification on Solana (USDC).
 Handles quote generation, verification, and replay protection.
 
