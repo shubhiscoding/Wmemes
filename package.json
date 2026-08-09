@@ -1,0 +1,11 @@
+{
+  "name": "wmemes",
+  "version": "0.0.1",
+  "private": true,
+  "type": "module",
+  "workspaces": ["sdk", "mcp-server"],
+  "scripts": {
+    "build": "npm run build -w sdk && npm run build -w mcp-server",
+    "dev": "npm run dev -w sdk && npm run dev -w mcp-server"
+  }
+}
