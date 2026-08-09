@@ -1,17 +1,8 @@
-import {
-  createPublicClient,
-  http,
-  getAddress,
-  parseAbi,
-  decodeEventLog,
-  type Hex
-} from "viem";
+import { Connection, PublicKey } from "@solana/web3.js";
 import type { PaymentVerificationResult, VerifyPaymentInput } from "./types.js";
 
-const ERC20_ABI = parseAbi([
-  "event Transfer(address indexed from, address indexed to, uint256 value)",
-  "function decimals() view returns (uint8)"
-]);
+const MemoProgramId = new PublicKey("MemoSq4gqABAXKb96qnH8TysNcWxMyWCqXgDLGmfcHr");
+const SystemProgramId = new PublicKey("11111111111111111111111111111111");
 
 function decimalToBaseUnits(value: string, decimals: number): bigint {
   const trimmed = value.trim();
@@ -28,76 +19,75 @@ function decimalToBaseUnits(value: string, decimals: number): bigint {
   return whole * 10n ** BigInt(decimals) + frac;
 }
 
-// The reference is bound on-chain by appending `x402:<reference>` (as utf-8
-// hex) to the ERC-20 `transfer` calldata. ERC-20 implementations ignore the
-// trailing bytes, but they are recorded in the transaction input.
-function referenceInCalldata(input: Hex, reference: string): boolean {
-  const tag = `x402:${reference}`;
-  const tagHex = Buffer.from(tag, "utf8").toString("hex").toLowerCase();
-  return input.toLowerCase().includes(tagHex);
+function extractMemoReference(tx: Awaited<ReturnType<Connection["getParsedTransaction"]>>): string[] {
+  if (!tx) return [];
+  const refs: string[] = [];
+  const scan = (ix: any) => {
+    if (!ix?.programId?.equals?.(MemoProgramId)) return;
+    const parsed = ix.parsed;
+    if (typeof parsed === "string") refs.push(parsed);
+    else if (typeof parsed?.info === "string") refs.push(parsed.info);
+  };
+  for (const ix of tx.transaction.message.instructions) scan(ix as any);
+  for (const inner of tx.meta?.innerInstructions ?? []) {
+    for (const ix of inner.instructions ?? []) scan(ix as any);
+  }
+  return refs;
 }
 
 export async function verifyPayment(params: {
   rpcUrl: string;
-  receiverAddress: string;
-  tokenAddress: string;
+  commitment?: "confirmed" | "finalized";
+  receiverPubkey: string;
   requireMemoReference?: boolean;
   input: VerifyPaymentInput;
 }): Promise<PaymentVerificationResult> {
-  const receiver = getAddress(params.receiverAddress);
-  const token = getAddress(params.tokenAddress);
+  const commitment = params.commitment ?? "confirmed";
+  const receiver = new PublicKey(params.receiverPubkey);
 
-  const txHash = params.input.txSig as Hex;
+  const txSig = params.input.txSig;
   const quote = params.input.quote;
 
-  const client = createPublicClient({ transport: http(params.rpcUrl) });
+  const connection = new Connection(params.rpcUrl, commitment);
 
-  let receipt;
-  try {
-    receipt = await client.getTransactionReceipt({ hash: txHash });
-  } catch {
-    return { ok: false, reason: "Transaction not found", txSig: txHash };
-  }
-  if (!receipt) return { ok: false, reason: "Transaction not found", txSig: txHash };
-  if (receipt.status !== "success") return { ok: false, reason: "Transaction failed", txSig: txHash };
+  const parsedTx = await connection.getParsedTransaction(txSig, {
+    commitment,
+    maxSupportedTransactionVersion: 0
+  });
+  if (!parsedTx) return { ok: false, reason: "Transaction not found", txSig };
+  if (parsedTx.meta?.err) return { ok: false, reason: "Transaction failed", txSig };
 
   const nowMs = Date.now();
   const expMs = Date.parse(quote.expiresAt);
-  if (!Number.isFinite(expMs) || nowMs > expMs) return { ok: false, reason: "Quote expired", txSig: txHash };
+  if (!Number.isFinite(expMs) || nowMs > expMs) return { ok: false, reason: "Quote expired", txSig };
 
-  const decimals = await client.readContract({
-    address: token,
-    abi: ERC20_ABI,
-    functionName: "decimals"
-  });
-  const requiredAmount = decimalToBaseUnits(quote.price, Number(decimals));
+  const requiredLamports = decimalToBaseUnits(quote.price, 9);
 
-  let paidAmount = 0n;
-  for (const logEntry of receipt.logs) {
-    if (getAddress(logEntry.address) !== token) continue;
-    let decoded;
-    try {
-      decoded = decodeEventLog({ abi: ERC20_ABI, data: logEntry.data, topics: logEntry.topics });
-    } catch {
-      continue;
-    }
-    if (decoded.eventName !== "Transfer") continue;
-    const { to, value } = decoded.args as { to: `0x${string}`; value: bigint };
-    if (getAddress(to) !== receiver) continue;
-    paidAmount += value;
+  let paidLamports = 0n;
+  const scanSystemTransferIx = (ix: any): bigint => {
+    if (!ix?.programId?.equals?.(SystemProgramId)) return 0n;
+    const parsed = ix.parsed;
+    if (!parsed || parsed.type !== "transfer") return 0n;
+    const info = parsed.info;
+    if (!info || info.destination !== receiver.toBase58()) return 0n;
+    try { return BigInt(info.lamports); } catch { return 0n; }
+  };
+
+  for (const ix of parsedTx.transaction.message.instructions)
+    paidLamports += scanSystemTransferIx(ix as any);
+  for (const inner of parsedTx.meta?.innerInstructions ?? []) {
+    for (const ix of inner.instructions ?? []) paidLamports += scanSystemTransferIx(ix as any);
   }
 
-  if (paidAmount < requiredAmount) {
-    return { ok: false, reason: "Insufficient payment amount", txSig: txHash };
+  if (paidLamports < requiredLamports) {
+    return { ok: false, reason: "Insufficient payment amount", txSig };
   }
 
   const requireMemo = params.requireMemoReference ?? true;
   if (requireMemo) {
-    const tx = await client.getTransaction({ hash: txHash });
-    if (!tx || !referenceInCalldata(tx.input, quote.reference)) {
-      return { ok: false, reason: "Missing reference binding", txSig: txHash };
-    }
+    const found = extractMemoReference(parsedTx).some((s) => s.includes(`x402:${quote.reference}`));
+    if (!found) return { ok: false, reason: "Missing memo reference", txSig };
   }
 
-  return { ok: true, txSig: txHash };
+  return { ok: true, txSig };
 }

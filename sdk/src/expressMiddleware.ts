@@ -6,29 +6,9 @@ import {
 } from "./constants.js";
 import { createQuote, isQuoteExpired } from "./quote.js";
 import { createInMemoryReplayStore } from "./replayStore.js";
+import { createInMemoryQuoteStore } from "./quoteStore.js";
 import { verifyPayment } from "./verifyPayment.js";
-import type { PaymentMiddlewareOptions, PaymentQuote } from "./types.js";
-
-type QuoteStore = {
-  get(reference: string): PaymentQuote | undefined;
-  set(reference: string, quote: PaymentQuote): void;
-  delete(reference: string): void;
-};
-
-function createInMemoryQuoteStore(): QuoteStore {
-  const m = new Map<string, PaymentQuote>();
-  return {
-    get(reference) {
-      return m.get(reference);
-    },
-    set(reference, quote) {
-      m.set(reference, quote);
-    },
-    delete(reference) {
-      m.delete(reference);
-    }
-  };
-}
+import type { PaymentMiddlewareOptions } from "./types.js";
 
 function normalizePath(path: string): string {
   if (!path) return "/";
@@ -38,7 +18,6 @@ function normalizePath(path: string): string {
 export function paymentMiddleware(options: PaymentMiddlewareOptions) {
   const quoteTtlSeconds = options.quoteTtlSeconds ?? DEFAULT_QUOTE_TTL_SECONDS;
   const getNow = options.getNow ?? (() => new Date());
-  const tokenAddress = options.tokenAddress;
 
   const quoteStore = createInMemoryQuoteStore();
   const replayStore = options.replayStore ?? createInMemoryReplayStore();
@@ -60,8 +39,7 @@ export function paymentMiddleware(options: PaymentMiddlewareOptions) {
           endpoint: keyEndpoint,
           method: keyMethod,
           pricing,
-          receiverAddress: options.receiverAddress,
-          tokenAddress,
+          receiverPubkey: options.receiverPubkey,
           ttlSeconds: quoteTtlSeconds,
           now: getNow()
         });
@@ -98,8 +76,8 @@ export function paymentMiddleware(options: PaymentMiddlewareOptions) {
 
       const result = await verifyPayment({
         rpcUrl: options.rpcUrl,
-        receiverAddress: options.receiverAddress,
-        tokenAddress,
+        commitment: options.commitment,
+        receiverPubkey: options.receiverPubkey,
         input: { quote: storedQuote, txSig: paymentTx },
         requireMemoReference: true
       });
@@ -118,7 +96,6 @@ export function paymentMiddleware(options: PaymentMiddlewareOptions) {
         price: storedQuote.price,
         token: storedQuote.token,
         receiver: storedQuote.receiver,
-        tokenAddress: storedQuote.tokenAddress,
         reference: storedQuote.reference,
         txSig: paymentTx,
         paidAt: now.toISOString()

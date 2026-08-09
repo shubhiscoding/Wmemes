@@ -1,3 +1,5 @@
+import type { PublicKey } from "@solana/web3.js";
+
 export type PriceConfig = {
   price: string;
   token: string;
@@ -13,7 +15,6 @@ export type PaymentQuote = {
   method: string;
   price: string;
   token: string;
-  tokenAddress: string;
   receiver: string;
   reference: string;
   expiresAt: string;
@@ -28,10 +29,10 @@ export type PaymentVerificationResult =
   | { ok: true; txSig: string }
   | { ok: false; reason: string; txSig?: string };
 
-export type MonadVerificationConfig = {
+export type SolanaVerificationConfig = {
   rpcUrl: string;
-  tokenAddress: string;
-  receiverAddress: string;
+  commitment?: "confirmed" | "finalized";
+  receiverPubkey: string;
 };
 
 export type VerifyPaymentInput = {
@@ -41,9 +42,9 @@ export type VerifyPaymentInput = {
 
 export type PaymentMiddlewareOptions = {
   routes: RoutePricingConfig;
-  receiverAddress: string;
+  receiverPubkey: string;
   rpcUrl: string;
-  tokenAddress: string;
+  commitment?: "confirmed" | "finalized";
   quoteTtlSeconds?: number;
   getNow?: () => Date;
   replayStore?: ReplayStore;
@@ -56,7 +57,6 @@ export type PaidEvent = {
   price: string;
   token: string;
   receiver: string;
-  tokenAddress: string;
   reference: string;
   txSig: string;
   paidAt: string;
@@ -67,15 +67,17 @@ export type ReplayStore = {
   add(key: string): void;
 };
 
-export type UsdcRouteConfig = number | {
+export type SolanaPublicKeyish = string | PublicKey;
+
+export type AuddRouteConfig = number | {
   price: number;
   name?: string;
   description?: string;
   category?: string;
 };
 
-export type UsdcPaywallOptions = {
-  tokenAddress?: string;
+export type AuddPaywallOptions = {
+  commitment?: "confirmed" | "finalized";
   quoteTtlSeconds?: number;
   getNow?: () => Date;
   replayStore?: ReplayStore;
