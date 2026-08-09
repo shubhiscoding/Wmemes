@@ -12,3 +12,10 @@ build/
 output/
 data/
 .DS_Store
+.agents/
+.claude/
+ERRORS.md
+MEMORY.md
+claude-session.jsonl
+package-lock.json
+skills-lock.json
