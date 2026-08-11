@@ -2,7 +2,7 @@ import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { StreamableHTTPServerTransport } from "@modelcontextprotocol/sdk/server/streamableHttp.js";
 import { createMcpExpressApp } from "@modelcontextprotocol/sdk/server/express.js";
 import { generateMemeConfig, generateMemeHandler } from "./tools/generateMeme.js";
-import { PORT } from "./config.js";
+import { PORT, HOST } from "./config.js";
 
 function buildServer() {
   const server = new McpServer({ name: "wmemes-mcp", version: "0.0.1" });
@@ -10,7 +10,7 @@ function buildServer() {
   return server;
 }
 
-const app = createMcpExpressApp();
+const app = createMcpExpressApp({ host: HOST });
 
 app.post("/mcp", async (req, res) => {
   const server = buildServer();
