@@ -8,6 +8,10 @@ Built for the agent economy. Enable autonomous agents to generate on-brand memes
 
 ## How to use it
 
+
+https://github.com/user-attachments/assets/cf598a0b-b297-4d8a-8f46-f9fdd0e465e2
+
+
 ### 1. Add the MCP server
 
 ```bash
