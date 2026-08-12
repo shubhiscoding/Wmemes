@@ -88,7 +88,8 @@ export async function verifyPayment(params: {
 
   const requireMemo = params.requireMemoReference ?? true;
   if (requireMemo) {
-    const found = extractMemoReference(parsedTx).some((s) => s.includes(`x402:${quote.reference}`));
+    const expected = `x402:${quote.reference}`;
+    const found = extractMemoReference(parsedTx).some((s) => s === expected);
     if (!found) return { ok: false, reason: "Missing memo reference", txSig };
   }
 
