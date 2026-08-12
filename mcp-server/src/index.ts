@@ -2,6 +2,7 @@ import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { StreamableHTTPServerTransport } from "@modelcontextprotocol/sdk/server/streamableHttp.js";
 import { createMcpExpressApp } from "@modelcontextprotocol/sdk/server/express.js";
 import { generateMemeConfig, generateMemeHandler } from "./tools/generateMeme.js";
+import { getImage } from "./imageStore.js";
 import { PORT, HOST } from "./config.js";
 
 function buildServer() {
@@ -11,6 +12,17 @@ function buildServer() {
 }
 
 const app = createMcpExpressApp({ host: HOST });
+
+app.get("/meme/:id", (req, res) => {
+  const buffer = getImage(req.params.id);
+  if (!buffer) {
+    res.status(404).json({ error: "Meme not found or expired" });
+    return;
+  }
+  res.setHeader("Content-Type", "image/png");
+  res.setHeader("Cache-Control", "public, max-age=3600");
+  res.send(buffer);
+});
 
 app.post("/mcp", async (req, res) => {
   const server = buildServer();

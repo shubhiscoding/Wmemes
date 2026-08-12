@@ -3,7 +3,8 @@ import { createQuote, isQuoteExpired, priceInSol, verifyPayment } from "@x402/pa
 import { pickTemplate } from "../templates.js";
 import { renderMeme } from "../renderClient.js";
 import { quoteStore, replayStore } from "../paymentState.js";
-import { SOLANA_RPC_URL, RECEIVER_PUBKEY, PRICE_SOL } from "../config.js";
+import { storeImage } from "../imageStore.js";
+import { SOLANA_RPC_URL, RECEIVER_PUBKEY, PRICE_SOL, BASE_URL } from "../config.js";
 
 export const generateMemeConfig = {
   description:
@@ -78,10 +79,13 @@ export async function generateMemeHandler(
 
   const templateId = pickTemplate(template_id);
   const pngBuffer = await renderMeme(templateId, brand_context);
+  const imageId = storeImage(pngBuffer);
+  const downloadUrl = `${BASE_URL}/meme/${imageId}`;
+
   return {
     content: [
       { type: "image" as const, data: pngBuffer.toString("base64"), mimeType: "image/png" },
-      { type: "text" as const, text: `template: ${templateId}` }
+      { type: "text" as const, text: `template: ${templateId}\nDownload: ${downloadUrl}` }
     ]
   };
 }

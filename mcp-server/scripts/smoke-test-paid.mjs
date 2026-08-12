@@ -10,7 +10,7 @@ const secret = Uint8Array.from(JSON.parse(readFileSync(keypairPath, "utf8")));
 const agent = Keypair.fromSecretKey(secret);
 
 const client = new Client({ name: "smoke-test-paid", version: "0.0.1" });
-await client.connect(new StreamableHTTPClientTransport(new URL("http://localhost:3000/mcp")));
+await client.connect(new StreamableHTTPClientTransport(new URL("https://mcp-server.gentleocean-668fcf5c.southindia.azurecontainerapps.io/mcp")));
 
 const args = { brand_context: "Nibbly, a playful chocolate bar brand aimed at Gen Z" };
 const quoteResult = await client.callTool({ name: "generate_meme", arguments: args });

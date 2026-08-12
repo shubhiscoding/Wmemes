@@ -22,8 +22,11 @@ function decimalToBaseUnits(value: string, decimals: number): bigint {
 function extractMemoReference(tx: Awaited<ReturnType<Connection["getParsedTransaction"]>>): string[] {
   if (!tx) return [];
   const refs: string[] = [];
+  const memoProgramBase58 = MemoProgramId.toBase58();
   const scan = (ix: any) => {
-    if (!ix?.programId?.equals?.(MemoProgramId)) return;
+    const progId = ix?.programId;
+    const isMemoProg = progId?.equals?.(MemoProgramId) || progId === memoProgramBase58;
+    if (!isMemoProg) return;
     const parsed = ix.parsed;
     if (typeof parsed === "string") refs.push(parsed);
     else if (typeof parsed?.info === "string") refs.push(parsed.info);
